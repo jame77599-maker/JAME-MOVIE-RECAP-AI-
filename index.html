@@ -6,11 +6,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#090d16">
 <title>JAME MOVIE RECAP AI</title>
+
 <style>
 *{box-sizing:border-box}
 body{
  margin:0;background:#090d16;color:#fff;
- font-family:Arial,sans-serif;padding:20px;
+ font-family:Arial,sans-serif;padding:18px;
 }
 .container{max-width:650px;margin:auto}
 header{text-align:center;padding:25px 10px}
@@ -20,7 +21,7 @@ header{text-align:center;padding:25px 10px}
  display:grid;place-items:center;margin:auto;
  font-size:30px;font-weight:bold;color:#090d16;
 }
-h1{font-size:25px;margin:15px 0 5px}
+h1{font-size:24px;margin:15px 0 5px}
 .gold{color:#e4b957}
 .sub{color:#9299a8;font-size:13px}
 .card{
@@ -28,12 +29,11 @@ h1{font-size:25px;margin:15px 0 5px}
  border-radius:17px;padding:18px;margin:15px 0;
 }
 h3{font-size:16px;margin:0 0 14px}
-input,textarea,select{
+input,select{
  width:100%;padding:14px;border-radius:10px;
  background:#0b1220;border:1px solid #344158;
  color:white;font-size:14px;margin-top:9px;
 }
-textarea{min-height:130px;resize:vertical;line-height:1.6}
 button{
  width:100%;padding:15px;border:0;border-radius:11px;
  background:linear-gradient(135deg,#e4bd62,#b8872d);
@@ -47,11 +47,14 @@ video{width:100%;border-radius:12px;margin-top:12px}
 #result{
  white-space:pre-wrap;line-height:1.8;
  color:#e6e9ef;font-size:14px;
+ overflow-wrap:anywhere;
 }
-.status{color:#aab3c2;font-size:13px;margin-top:12px}
+.status{color:#aab3c2;font-size:13px;margin-top:12px;line-height:1.6}
+.warning{color:#e4b957}
 footer{text-align:center;color:#647084;font-size:12px;padding:25px}
 </style>
 </head>
+
 <body>
 <div class="container">
 
@@ -63,16 +66,20 @@ footer{text-align:center;color:#647084;font-size:12px;padding:25px}
 
 <div class="card">
  <h3>🎬 Video ရွေးချယ်ပါ</h3>
- <input type="file" id="videoFile" accept="video/*">
+
+ <input type="file" id="videoFile" accept="video/mp4,video/webm">
+
  <video id="preview" controls></video>
- <div class="status">သင့်ဖုန်းထဲမှ Video ကို ရွေးချယ်နိုင်ပါတယ်။</div>
+
+ <div class="status" id="fileInfo">
+ MP4 / WebM Video ရွေးချယ်ပါ။
+ စမ်းသပ်မှုအတွက် 60 စက္ကန့်နှင့် 16 MB အောက်သာ အသုံးပြုပါ။
+ </div>
 </div>
 
 <div class="card">
- <h3>📝 ဇာတ်လမ်းအကြောင်းအရာ</h3>
- <textarea id="story" placeholder="ဇာတ်လမ်းအကျဉ်းချုပ် သို့မဟုတ် ဇာတ်ကွက်အကြောင်း ရေးထည့်ပါ..."></textarea>
+ <h3>🎭 Recap ပုံစံ</h3>
 
- <h3 style="margin-top:18px">🎭 Recap ပုံစံ</h3>
  <select id="style">
   <option value="စိတ်ဝင်စားဖွယ် ဇာတ်လမ်းပြောဟန်">စိတ်ဝင်စားဖွယ်</option>
   <option value="ရုပ်ရှင်ဇာတ်လမ်း ပြန်လည်ရှင်းပြဟန်">ဇာတ်လမ်းရှင်းပြဟန်</option>
@@ -80,87 +87,185 @@ footer{text-align:center;color:#647084;font-size:12px;padding:25px}
   <option value="သဘာဝကျသော မြန်မာစကားပြောဟန်">သဘာဝစကားပြောဟန်</option>
  </select>
 
- <button id="generate" onclick="generateScript()">✨ မြန်မာ Recap Script ထုတ်မယ်</button>
+ <button id="generate" onclick="analyzeVideo()">
+ ✨ Video ကို AI နဲ့ သုံးသပ်မယ်
+ </button>
+
  <div class="status" id="status"></div>
 </div>
 
 <div class="card">
- <h3>📜 ထွက်လာသော Recap Script</h3>
- <div id="result">AI ထုတ်ပေးမယ့် ဇာတ်လမ်းစာသား ဒီနေရာမှာ ပေါ်လာပါမယ်။</div>
- <button class="secondary" onclick="copyScript()">စာသား Copy ကူးမယ်</button>
+ <h3>📜 မြန်မာ Movie Recap Script</h3>
+
+ <div id="result">
+ Video ရွေးပြီး AI သုံးသပ်ပြီးနောက်
+ Recap Script ဒီနေရာမှာ ပေါ်လာပါမယ်။
+ </div>
+
+ <button class="secondary" onclick="copyScript()">
+ စာသား Copy ကူးမယ်
+ </button>
 </div>
 
-<footer>JAME MOVIE RECAP AI · Version 1.0</footer>
+<div class="card">
+ <h3>🔎 AI Video သုံးသပ်ချက်</h3>
+ <div id="analysis" class="status">
+ Video သုံးသပ်ချက် မရသေးပါ။
+ </div>
+</div>
+
+<footer>JAME MOVIE RECAP AI · Version 3.0</footer>
+
 </div>
 
 <script>
 const API_URL =
-"https://jame-movie-recap-ai.atzrecap431.workers.dev/api/script";
+"https://jame-movie-recap-ai.atzrecap431.workers.dev/api/analyze-video";
 
 const videoFile = document.getElementById("videoFile");
 const preview = document.getElementById("preview");
+const fileInfo = document.getElementById("fileInfo");
+
+let selectedVideo = null;
+let videoDuration = 0;
+let previewURL = null;
 
 videoFile.addEventListener("change", function(){
  const file = this.files[0];
- if(!file) return;
- preview.src = URL.createObjectURL(file);
+
+ selectedVideo = null;
+ videoDuration = 0;
+
+ if(previewURL){
+  URL.revokeObjectURL(previewURL);
+  previewURL = null;
+ }
+
+ if(!file){
+  preview.style.display = "none";
+  fileInfo.textContent = "Video ရွေးချယ်ပါ။";
+  return;
+ }
+
+ if(!["video/mp4","video/webm"].includes(file.type)){
+  fileInfo.textContent = "MP4 သို့မဟုတ် WebM Video ကိုသာ ရွေးပါ။";
+  this.value = "";
+  return;
+ }
+
+ if(file.size > 16 * 1024 * 1024){
+  fileInfo.textContent = "Video သည် 16 MB ထက်ကြီးနေပါတယ်။";
+  this.value = "";
+  return;
+ }
+
+ selectedVideo = file;
+ previewURL = URL.createObjectURL(file);
+ preview.src = previewURL;
  preview.style.display = "block";
+
+ fileInfo.textContent = "Video ကြာချိန်ကို စစ်ဆေးနေပါတယ်...";
 });
 
-async function generateScript(){
- const story = document.getElementById("story").value.trim();
- const style = document.getElementById("style").value;
+preview.addEventListener("loadedmetadata", function(){
+ videoDuration = preview.duration;
+
+ if(!Number.isFinite(videoDuration)){
+  selectedVideo = null;
+  fileInfo.textContent = "Video ကြာချိန်ကို မဖတ်နိုင်ပါ။";
+  return;
+ }
+
+ const seconds = Math.round(videoDuration);
+
+ if(videoDuration > 60){
+  selectedVideo = null;
+  fileInfo.innerHTML =
+   '<span class="warning">ဒီစမ်းသပ်မှုမှာ Video ကို 60 စက္ကန့်အောက်သာ လက်ခံပါတယ်။</span>';
+  return;
+ }
+
+ fileInfo.textContent =
+  "Video အဆင်သင့်ဖြစ်ပါပြီ · " +
+  seconds + " စက္ကန့် · " +
+  (selectedVideo.size / 1024 / 1024).toFixed(2) +
+  " MB";
+});
+
+async function analyzeVideo(){
  const button = document.getElementById("generate");
  const status = document.getElementById("status");
  const result = document.getElementById("result");
+ const analysis = document.getElementById("analysis");
+ const style = document.getElementById("style").value;
 
- if(!story){
-  status.textContent = "ဇာတ်လမ်းအကြောင်းအရာ အရင်ထည့်ပေးပါ။";
+ if(!selectedVideo){
+  status.textContent = "အရင်ဆုံး သင့်တော်တဲ့ Video တစ်ခု ရွေးချယ်ပါ။";
+  return;
+ }
+
+ if(videoDuration > 60){
+  status.textContent = "Video ကြာချိန် 60 စက္ကန့်ထက် မကျော်ရပါ။";
   return;
  }
 
  button.disabled = true;
- button.textContent = "AI စာသားထုတ်နေပါတယ်...";
- status.textContent = "ခဏစောင့်ပေးပါ...";
+ button.textContent = "AI သုံးသပ်နေပါတယ်...";
+ status.textContent = "Video ကို AI ဆီ ပို့နေပါတယ်။ ခဏစောင့်ပါ...";
  result.textContent = "";
+ analysis.textContent = "သုံးသပ်နေပါတယ်...";
 
  try{
+  const formData = new FormData();
+
+  formData.append("video", selectedVideo);
+  formData.append("style", style);
+
   const response = await fetch(API_URL,{
    method:"POST",
-   headers:{"Content-Type":"application/json"},
-   body:JSON.stringify({
-    text:story,
-    style:style
-   })
+   body:formData
   });
 
   const data = await response.json();
 
-  if(!response.ok){
+  if(!response.ok || !data.success){
    throw new Error(data.error || "AI တုံ့ပြန်မှု မအောင်မြင်ပါ။");
   }
 
   result.textContent =
-   data.script || data.result || data.text ||
-   JSON.stringify(data);
+   data.script || "Recap Script မရရှိပါ။";
 
-  status.textContent = "ပြီးပါပြီ။";
+  analysis.textContent =
+   JSON.stringify(data.analysis || {}, null, 2);
+
+  status.textContent = "AI သုံးသပ်မှု ပြီးပါပြီ။";
+
  }catch(error){
   status.textContent = "အမှား: " + error.message;
   result.textContent = "AI ဆက်သွယ်မှု မအောင်မြင်ပါ။";
+  analysis.textContent = "သုံးသပ်ချက် မရရှိပါ။";
  }finally{
   button.disabled = false;
-  button.textContent = "✨ မြန်မာ Recap Script ထုတ်မယ်";
+  button.textContent = "✨ Video ကို AI နဲ့ သုံးသပ်မယ်";
  }
 }
 
-function copyScript(){
+async function copyScript(){
  const text = document.getElementById("result").textContent;
- if(!text.trim()) return;
- navigator.clipboard.writeText(text)
- .then(()=>alert("Copy ကူးပြီးပါပြီ။"))
- .catch(()=>alert("Copy မအောင်မြင်ပါ။"));
+
+ if(!text.trim()){
+  alert("Copy ကူးစရာ စာသားမရှိသေးပါ။");
+  return;
+ }
+
+ try{
+  await navigator.clipboard.writeText(text);
+  alert("Copy ကူးပြီးပါပြီ။");
+ }catch(error){
+  alert("Copy မအောင်မြင်ပါ။");
+ }
 }
 </script>
+
 </body>
 </html>
